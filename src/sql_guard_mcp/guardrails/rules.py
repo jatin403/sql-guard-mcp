@@ -286,6 +286,25 @@ def _is_table_allowed(
     return False
 
 
+def is_table_reference_allowed(
+    schema: str | None,
+    table: str,
+    *,
+    allowed_schemas: Sequence[str],
+    allowed_tables: Sequence[str],
+    default_schema: str = "main",
+) -> bool:
+    """Check whether a (schema, table) pair is permitted by engine allowlists."""
+    table_name = table.strip().lower()
+    raw_schema = schema.strip().lower() if schema else ""
+    has_explicit_schema = bool(raw_schema)
+    resolved_schema = raw_schema or default_schema.lower()
+    qualified = f"{resolved_schema}.{table_name}"
+    return _is_schema_allowed(resolved_schema, allowed_schemas) and _is_table_allowed(
+        qualified, table_name, has_explicit_schema, allowed_tables
+    )
+
+
 def enforce_table_allowlist(
     ast: exp.Expression,
     *,
