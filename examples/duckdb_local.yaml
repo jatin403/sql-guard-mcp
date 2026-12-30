@@ -1,0 +1,25 @@
+server:
+  name: "sql-guard-mcp"
+  log_level: "INFO"
+
+defaults:
+  default_limit: 100
+  hard_max_limit: 1000
+  query_timeout_seconds: 30
+  explain_gate:
+    mode: "block"
+    max_estimated_rows: 1000000
+    block_full_table_scan: true
+    small_table_row_threshold: 10000
+
+engines:
+  local_duckdb:
+    type: "duckdb"
+    dialect: "duckdb"
+    database: "./examples/sample.duckdb"
+    read_only: true
+    extensions: ["parquet", "iceberg"]
+    allow_file_functions: false
+    default_schema: "main"
+    allowed_schemas: ["main", "analytics"]
+    allowed_tables: ["main.*", "analytics.*"]
