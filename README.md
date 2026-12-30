@@ -1,8 +1,25 @@
 # sql-guard-mcp
 
+[![CI](https://github.com/jatin403/sql-guard-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/jatin403/sql-guard-mcp/actions/workflows/ci.yml)
+[![PyPI](https://img.shields.io/pypi/v/sql-guardrail-mcp.svg)](https://pypi.org/project/sql-guardrail-mcp/)
+[![Python 3.13+](https://img.shields.io/badge/python-3.13%2B-blue.svg)](https://www.python.org/downloads/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![FastMCP](https://img.shields.io/badge/MCP-FastMCP-purple.svg)](https://github.com/jlowin/fastmcp)
+
 An open-source, **guardrailed multi-engine analytical MCP server** built with Python, [FastMCP](https://github.com/jlowin/fastmcp), and [sqlglot](https://github.com/tobymao/sqlglot).
 
 Give AI agents safe, read-only analytical access to your databases without risking destructive queries, unauthorized table access, or runaway full-table scans.
+
+```mermaid
+flowchart LR
+    A[AI Agent / MCP Client] --> B[FastMCP Server]
+    B --> C[1. sqlglot AST Guard<br/>Read-Only • Allowlist • LIMIT]
+    C -->|Violation| X[Structured JSON Error<br/>+ Self-Correction Hint]
+    C -->|Rewritten SQL| D[2. Pre-Flight EXPLAIN Gate<br/>Full-Scan & Row Thresholds]
+    D -->|Violation| X
+    D -->|Approved| E[3. EngineAdapter<br/>DuckDB • StarRocks • Redshift • TSQL • Oracle]
+    E --> F[JSON Results + stderr Audit Log]
+```
 
 ---
 
@@ -40,15 +57,23 @@ Give AI agents safe, read-only analytical access to your databases without riski
 
 Requires **Python 3.13+** and [`uv`](https://docs.astral.sh/uv/).
 
+### Run from source (with seeded demo DB)
+
 ```bash
-git clone https://github.com/jatin403/sql-guard-mcp.git
+git clone [https://github.com/jatin403/sql-guard-mcp.git](https://github.com/jatin403/sql-guard-mcp.git)
 cd sql-guard-mcp
 uv sync --extra dev
 uv run python examples/seed_duckdb.py
 uv run sql-guard-mcp --config examples/duckdb_local.yaml
 ```
 
-The demo config ([examples/duckdb_local.yaml](examples/duckdb_local.yaml)) runs out of the box with zero edits against the seeded database (`main.dim_regions`, `analytics.customers`, `analytics.orders`, and restricted `secret.payroll`).
+The demo config ([examples/duckdb_local.yaml](examples/duckdb_local.yaml)) runs out of the box with zero edits against the seeded database (`main.dim_regions`, `analytics.customers`, `analytics.orders`, and restricted `secret.payroll`). For your own database, copy [config.example.yaml](config.example.yaml) and pass `--config path/to/config.yaml` (or set `SQL_GUARD_CONFIG`).
+
+### Or run directly from PyPI (`uvx`)
+
+```bash
+uvx sql-guardrail-mcp --config /path/to/config.yaml
+```
 
 ### Test with MCP Inspector
 
@@ -62,14 +87,11 @@ npx @modelcontextprotocol/inspector -- uv run sql-guard-mcp --config examples/du
 {
   "mcpServers": {
     "sql-guard-mcp": {
-      "command": "uv",
+      "command": "uvx",
       "args": [
-        "--directory",
-        "/absolute/path/to/sql-guard-mcp",
-        "run",
-        "sql-guard-mcp",
+        "sql-guardrail-mcp",
         "--config",
-        "examples/duckdb_local.yaml"
+        "/absolute/path/to/config.yaml"
       ]
     }
   }
@@ -102,6 +124,17 @@ Instead of leaking raw database errors or executing dangerous SQL, blocked queri
   "suggestion": "Add selective WHERE filters, partition predicates, or tighter time ranges to reduce scanned rows before retrying."
 }
 ```
+
+---
+
+## Development & Tests
+
+```bash
+uv run pytest -v
+uv run ruff check src tests examples
+```
+
+The test suite covers dialect-aware SQL bypass attempts (stacked queries, DDL/DML, `SELECT INTO`, data-modifying CTEs, file-function access, CTE allowlist shadowing), `EXPLAIN` scan gating, and end-to-end FastMCP tool execution.
 
 ---
 
