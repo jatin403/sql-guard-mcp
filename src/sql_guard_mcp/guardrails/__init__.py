@@ -11,7 +11,11 @@ from sql_guard_mcp.guardrails.exceptions import (
     TableAccessViolation,
 )
 from sql_guard_mcp.guardrails.explain_gate import evaluate_explain_gate
-from sql_guard_mcp.guardrails.rules import RESTRICTED_FILE_FUNCTIONS, GuardrailResult
+from sql_guard_mcp.guardrails.rules import (
+    RESTRICTED_FILE_FUNCTIONS,
+    GuardrailResult,
+    is_table_reference_allowed,
+)
 
 __all__ = [
     "RESTRICTED_FILE_FUNCTIONS",
@@ -25,4 +29,5 @@ __all__ = [
     "SyntaxViolation",
     "TableAccessViolation",
     "evaluate_explain_gate",
+    "is_table_reference_allowed",
 ]
